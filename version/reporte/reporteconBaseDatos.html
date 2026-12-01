@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reporte de Consumos y Eficiencia | FFYL UANL</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f1f5f9;
+      padding: 15px;
+      color: #1e293b;
+      margin: 0;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      background-color: #ffffff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+      gap: 12px;
+    }
+    h2 {
+      margin: 0;
+      color: #003366;
+      font-size: 1.4rem;
+    }
+    .btn-actualizar {
+      background-color: #003366;
+      color: #ffffff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-actualizar:hover {
+      background-color: #002244;
+    }
+
+    /* SELECTOR DESPLEGABLE DE MESES */
+    .selector-panel {
+      background-color: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .selector-panel label {
+      font-weight: 700;
+      color: #1e3a8a;
+      font-size: 0.95rem;
+    }
+    .selector-panel select {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1px solid #93c5fd;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #0f172a;
+      background-color: #ffffff;
+      cursor: pointer;
+    }
+
+    /* TARJETAS RESUMEN DEL MES SELECCIONADO */
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-top: 4px solid #003366;
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .kpi-card h4 {
+      margin: 0 0 6px 0;
+      font-size: 0.74rem;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+    .kpi-card span {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #003366;
+    }
+
+    /* LAYOUT DE TABLA + GRÁFICA */
+    .grid-contenido {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (min-width: 960px) {
+      .grid-contenido {
+        grid-template-columns: 1.35fr 1fr;
+      }
+    }
+
+    /* TABLA DE ÁREAS */
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+    }
+    .tabla-areas {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 580px;
+    }
+    .tabla-areas th {
+      background-color: #1e3a8a;
+      color: #ffffff;
+      padding: 11px 12px;
+      text-align: left;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .tabla-areas td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.9rem;
+      color: #1e293b;
+    }
+    .tabla-areas tr:hover {
+      background-color: #f8fafc;
+    }
+    .num-col {
+      text-align: right !important;
+      font-variant-numeric: tabular-nums;
+    }
+    .col-bold {
+      font-weight: 700;
+    }
+    .col-dif-positiva {
+      color: #b45309;
+      font-weight: 600;
+    }
+    .col-dif-negativa {
+      color: #dc2626;
+      font-weight: 700;
+    }
+    .pct-col {
+      text-align: right !important;
+      font-weight: 700;
+      color: #15803d;
+    }
+    .fila-total {
+      background-color: #dbeafe !important;
+      color: #1e3a8a !important;
+      font-weight: 800;
+      border-top: 2px solid #1e3a8a;
+    }
+
+    /* GRÁFICA */
+    .card-grafica {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .card-grafica h3 {
+      margin: 0 0 14px 0;
+      font-size: 0.98rem;
+      color: #003366;
+    }
+    .canvas-wrapper {
+      position: relative;
+      height: 330px;
+      width: 100%;
+    }
+    .nota-pie {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header-top">
+      <h2>📊 Consumos, Aprobados y Eficiencia por Área | FFYL UANL</h2>
+      <button class="btn-actualizar" onclick="cargarDatos()">↻ Actualizar Datos</button>
+    </div>
+
+    <!-- LISTA DESPLEGABLE DE MESES -->
+    <div class="selector-panel">
+      <label for="selectMes">Selecciona el Mes:</label>
+      <select id="selectMes" onchange="alSeleccionarMes()">
+        <option value="ANUAL">Cargando meses... ⏳</option>
+      </select>
+    </div>
+
+    <!-- TARJETAS KPI DEL PERIODO SELECCIONADO -->
+    <div class="grid-kpis">
+      <div class="kpi-card">
+        <h4>Personas (Inscritos)</h4>
+        <span id="kpiPersonas">0</span>
+      </div>
+      <div class="kpi-card" style="border-top-color: #2563eb;">
+        <h4>Vales Aprobados</h4>
+        <span id="kpiAprobados" style="color: #2563eb;">0</span>
+      </div>
+      <div class="kpi-card" style="border-top-color: #0d9488;">
+        <h4>Vales Consumidos</h4>
+        <span id="kpiConsumidos" style="color: #0d9488;">0</span>
+      </div>
+      <div class="kpi-card" style="border-top-color: #d97706;">
+        <h4>Diferencia</h4>
+        <span id="kpiDiferencia" style="color: #d97706;">0</span>
+      </div>
+      <div class="kpi-card" style="border-top-color: #16a34a;">
+        <h4>% Eficiencia</h4>
+        <span id="kpiEficiencia" style="color: #16a34a;">0%</span>
+      </div>
+    </div>
+
+    <!-- CONTENIDO: TABLA DE ÁREAS + GRÁFICA -->
+    <div class="grid-contenido">
+      <div>
+        <div class="table-responsive">
+          <table class="tabla-areas">
+            <thead>
+              <tr>
+                <th>Área (Area1)</th>
+                <th class="num-col">Personas</th>
+                <th class="num-col">Aprobados</th>
+                <th class="num-col">Consumidos</th>
+                <th class="num-col">Diferencia</th>
+                <th class="pct-col">% Eficiencia</th>
+              </tr>
+            </thead>
+            <tbody id="cuerpoTablaAreas">
+              <tr>
+                <td colspan="6" style="text-align: center; padding: 25px; color: #64748b;">Cargando información... ⏳</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="notaAclaratoria" class="nota-pie"></div>
+      </div>
+
+      <div class="card-grafica">
+        <h3 id="tituloGrafica">📈 Aprobados vs. Consumidos por Área</h3>
+        <div class="canvas-wrapper">
+          <canvas id="graficaAreas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const URL_API = "https://script.google.com/macros/s/AKfycbxlIPyLGf7BzcoNjkJR9p0pwD91TfMnr6V508InSxHxc58s5OZ2QjVan5a8wInN5RSg/exec";
+
+    let datosGlobales = null;
+    let chartAreas = null;
+
+    document.addEventListener("DOMContentLoaded", cargarDatos);
+
+    function cargarDatos() {
+      const select = document.getElementById("selectMes");
+      const cuerpo = document.getElementById("cuerpoTablaAreas");
+
+      select.innerHTML = '<option value="ANUAL">Cargando lista de meses... ⏳</option>';
+      cuerpo.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 25px; color: #64748b;">Consultando consumos e inscritos... ⏳</td></tr>';
+
+      fetch(`${URL_API}?accion=TABLA_DINAMICA_ANUAL`, { redirect: "follow" })
+        .then(res => res.json())
+        .then(data => {
+          if (data.error) throw new Error(data.mensaje);
+          datosGlobales = data;
+
+          llenarDropdownMeses(data);
+          alSeleccionarMes();
+        })
+        .catch(err => {
+          console.error(err);
+          select.innerHTML = '<option value="">Error al cargar</option>';
+          cuerpo.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #dc2626; padding: 20px;"><b>Error:</b> ${err.message}</td></tr>`;
+        });
+    }
+
+    function llenarDropdownMeses(data) {
+      const select = document.getElementById("selectMes");
+      const meses = data.meses || [];
+      const totalAnual = data.granTotalAnual || 0;
+
+      select.innerHTML = `<option value="ANUAL">📊 Todos los meses (Acumulado Anual: ${totalAnual.toLocaleString('es-MX')} consumos)</option>`;
+
+      meses.forEach(m => {
+        select.innerHTML += `<option value="${m.numMes}">📅 ${m.nombreMes} (${m.totalMes.toLocaleString('es-MX')} consumos)</option>`;
+      });
+    }
+
+    function alSeleccionarMes() {
+      if (!datosGlobales) return;
+
+      const valorSelect = document.getElementById("selectMes").value;
+      const cuerpo = document.getElementById("cuerpoTablaAreas");
+      const nota = document.getElementById("notaAclaratoria");
+
+      let nombrePeriodo = "";
+      let areasFiltradas = [];
+
+      if (valorSelect === "ANUAL") {
+        nombrePeriodo = "Acumulado Anual";
+        areasFiltradas = (datosGlobales.resumenAreasAnual || []).filter(a => a.consumos > 0 || a.aprobados > 0);
+        nota.innerText = `* En la vista anual, los vales aprobados de la hoja "Inscritos" se multiplican por ${datosGlobales.numMesesRegistrados || 1} meses registrados.`;
+      } else {
+        const mesObj = (datosGlobales.meses || []).find(m => String(m.numMes) === valorSelect);
+        if (mesObj) {
+          nombrePeriodo = mesObj.nombreMes;
+          areasFiltradas = (mesObj.areas || []).filter(a => a.consumos > 0 || a.aprobados > 0);
+        }
+        nota.innerText = `* Conteo de personas y vales aprobados obtenidos de la hoja "Inscritos" (Area1 / ValesAprobados).`;
+      }
+
+      // Calcular totales de las áreas mostradas en la tabla
+      let sumPersonas = 0;
+      let sumAprobados = 0;
+      let sumConsumidos = 0;
+
+      areasFiltradas.forEach(a => {
+        sumPersonas += a.personas || 0;
+        sumAprobados += a.aprobados || 0;
+        sumConsumidos += a.consumos || 0;
+      });
+
+      const sumDiferencia = sumAprobados - sumConsumidos;
+      const eficienciaGlobal = sumAprobados > 0 ? parseFloat(((sumConsumidos / sumAprobados) * 100).toFixed(1)) : 0;
+
+      // Actualizar Tarjetas KPI
+      document.getElementById("kpiPersonas").innerText = sumPersonas.toLocaleString('es-MX');
+      document.getElementById("kpiAprobados").innerText = sumAprobados.toLocaleString('es-MX');
+      document.getElementById("kpiConsumidos").innerText = sumConsumidos.toLocaleString('es-MX');
+      document.getElementById("kpiDiferencia").innerText = sumDiferencia.toLocaleString('es-MX');
+      document.getElementById("kpiEficiencia").innerText = `${eficienciaGlobal}%`;
+      document.getElementById("tituloGrafica").innerText = `📈 Aprobados vs. Consumidos — ${nombrePeriodo}`;
+
+      // Renderizar Tabla
+      if (areasFiltradas.length === 0) {
+        cuerpo.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">No hay consumos registrados en este periodo.</td></tr>';
+        renderizarGrafica([]);
+        return;
+      }
+
+      let html = "";
+      areasFiltradas.forEach(a => {
+        const claseDif = a.diferencia < 0 ? "col-dif-negativa" : "col-dif-positiva";
+        html += `
+          <tr>
+            <td><strong>${a.area}</strong></td>
+            <td class="num-col">${(a.personas || 0).toLocaleString('es-MX')}</td>
+            <td class="num-col">${(a.aprobados || 0).toLocaleString('es-MX')}</td>
+            <td class="num-col col-bold">${(a.consumos || 0).toLocaleString('es-MX')}</td>
+            <td class="num-col ${claseDif}">${(a.diferencia || 0).toLocaleString('es-MX')}</td>
+            <td class="pct-col">${a.eficiencia || 0}%</td>
+          </tr>
+        `;
+      });
+
+      html += `
+        <tr class="fila-total">
+          <td>Total ${nombrePeriodo}</td>
+          <td class="num-col">${sumPersonas.toLocaleString('es-MX')}</td>
+          <td class="num-col">${sumAprobados.toLocaleString('es-MX')}</td>
+          <td class="num-col">${sumConsumidos.toLocaleString('es-MX')}</td>
+          <td class="num-col">${sumDiferencia.toLocaleString('es-MX')}</td>
+          <td class="pct-col" style="color: #1e3a8a;">${eficienciaGlobal}%</td>
+        </tr>
+      `;
+
+      cuerpo.innerHTML = html;
+
+      // Renderizar Gráfica comparativa ordenada por consumo
+      const areasParaGrafica = [...areasFiltradas].sort((a, b) => b.consumos - a.consumos);
+      renderizarGrafica(areasParaGrafica);
+    }
+
+    function renderizarGrafica(areas) {
+      if (chartAreas) chartAreas.destroy();
+
+      const ctx = document.getElementById("graficaAreas").getContext("2d");
+      chartAreas = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: areas.map(a => a.area),
+          datasets: [
+            {
+              label: "Vales Aprobados",
+              data: areas.map(a => a.aprobados || 0),
+              backgroundColor: "rgba(37, 99, 235, 0.78)",
+              borderRadius: 4
+            },
+            {
+              label: "Vales Consumidos",
+              data: areas.map(a => a.consumos || 0),
+              backgroundColor: "rgba(13, 148, 136, 0.88)",
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top" },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${ctx.parsed.x.toLocaleString('es-MX')}`
+              }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
