@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro Unificado de Asistencia | FFYL UANL</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --primary-color: #003366;
+      --secondary-color: #EBAA00;
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-color: #333333;
+      --green: #2e7d32;
+      --red: #c62828;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 15px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 560px;
+      background-color: var(--primary-color);
+      color: white;
+      padding: 18px;
+      border-radius: 12px 12px 0 0;
+      text-align: center;
+      border-bottom: 4px solid var(--secondary-color);
+    }
+
+    header h1 { font-size: 1.35rem; text-transform: uppercase; }
+    header p { font-size: 0.85rem; opacity: 0.9; margin-top: 3px; }
+
+    main {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card-bg);
+      padding: 18px;
+      border-radius: 0 0 12px 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .config-panel {
+      background: #f0f4f8;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .config-panel.locked {
+      background: #e8f5e9;
+      border-color: #81c784;
+    }
+
+    .config-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .config-header h2 { font-size: 0.95rem; color: var(--primary-color); }
+
+    .btn-lock {
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .config-panel.locked .btn-lock { background: var(--green); }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #444;
+    }
+
+    .form-group select,
+    .form-group input[type="date"],
+    .search-input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: white;
+    }
+
+    .form-group select:disabled {
+      background: #e9ecef;
+      font-weight: 600;
+      color: #495057;
+    }
+
+    .lugar-badge {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      background: #fff8e1;
+      color: #8d6e00;
+      border: 1px solid #ffe082;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* Historial de Fechas y Eventos del Área */
+    .history-panel {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .history-header h3 {
+      font-size: 0.88rem;
+      color: #92400e;
+    }
+
+    .btn-today {
+      background: #003366;
+      color: white;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .history-list {
+      max-height: 155px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+      border: 1px solid #e5e7eb;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .history-item:hover {
+      border-color: var(--primary-color);
+      background: #f8fafc;
+    }
+
+    .history-item.active-session {
+      border: 2px solid var(--primary-color);
+      background: #eff6ff;
+    }
+
+    .history-item-info strong {
+      display: block;
+      font-size: 0.85rem;
+      color: #1e293b;
+    }
+
+    .history-item-info span {
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+
+    .history-badge {
+      font-size: 0.75rem;
+      font-weight: bold;
+      background: #e8f5e9;
+      color: var(--green);
+      padding: 3px 8px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    /* Banner de fecha en edición */
+    .active-date-banner {
+      background: #e0f2fe;
+      border: 1px solid #7dd3fc;
+      color: #0369a1;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .score-card {
+      padding: 10px;
+      border-radius: 8px;
+      text-align: center;
+      border: 1px solid #ddd;
+    }
+
+    .score-card.present {
+      background: #e8f5e9;
+      border-color: #a5d6a7;
+      color: var(--green);
+    }
+
+    .score-card.absent {
+      background: #ffebee;
+      border-color: #ef9a9a;
+      color: var(--red);
+    }
+
+    .score-card span { font-size: 0.8rem; font-weight: 600; display: block; }
+    .score-card strong { font-size: 1.5rem; display: block; margin-top: 2px; }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .toolbar .search-input { flex: 1; }
+
+    .btn-qr {
+      padding: 0 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #f8f9fa;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    #qr-container {
+      display: none;
+      margin-bottom: 12px;
+      border: 2px dashed #90caf9;
+      border-radius: 8px;
+      padding: 8px;
+      background: #f8fbff;
+    }
+
+    #reader { width: 100%; border-radius: 6px; overflow: hidden; }
+
+    .table-wrapper {
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    table.roster-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    table.roster-table thead {
+      background-color: var(--primary-color);
+      color: white;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    table.roster-table th {
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    table.roster-table th.col-check,
+    table.roster-table td.col-check {
+      text-align: center;
+      width: 95px;
+    }
+
+    table.roster-table tbody tr {
+      border-bottom: 1px solid #e5e7eb;
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+
+    table.roster-table tbody tr:hover { background-color: #f3f4f6; }
+    table.roster-table tbody tr.checked-row { background-color: #e8f5e9; }
+
+    table.roster-table td {
+      padding: 11px 12px;
+      font-size: 0.92rem;
+    }
+
+    .member-name {
+      font-weight: 600;
+      color: #1f2937;
+      display: block;
+    }
+
+    .member-id {
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+
+    input[type="checkbox"].att-checkbox {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--green);
+      cursor: pointer;
+      vertical-align: middle;
+    }
+
+    input[type="checkbox"].check-all {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--secondary-color);
+      cursor: pointer;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
+
+    .btn-save {
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      background-color: var(--primary-color);
+      color: white;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+
+    .btn-save:disabled {
+      background-color: #ccc;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    #status-msg {
+      margin-bottom: 14px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .report-section {
+      border-top: 1px solid #eee;
+      padding-top: 14px;
+    }
+
+    .report-section h3 {
+      font-size: 0.95rem;
+      color: var(--primary-color);
+      margin-bottom: 10px;
+    }
+
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-secondary {
+      flex: 1;
+      padding: 10px 8px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      border: 1px solid #ccc;
+      background: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>FFYL UANL</h1>
+    <p>Control Unificado de Asistencia</p>
+  </header>
+
+  <main>
+    <!-- Configuración -->
+    <section id="config-panel" class="config-panel">
+      <div class="config-header">
+        <h2>⚙️ Datos de la Sesión</h2>
+        <button id="btn-lock" class="btn-lock" type="button">🔓 Fijar Datos</button>
+      </div>
+
+      <div class="form-group">
+        <label for="sel-area">Área:</label>
+        <select id="sel-area"><option value="">Cargando áreas...</option></select>
+      </div>
+
+      <div class="form-group">
+        <label for="sel-deporte">Deporte (ej. Fútbol):</label>
+        <select id="sel-deporte" disabled><option value="">Selecciona primero un área</option></select>
+        <div id="lugar-display" class="lugar-badge" style="display: none;">📍 Lugar: —</div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="sel-tipo">Actividad (Partido, Presentación, Entrenamiento):</label>
+        <select id="sel-tipo" disabled><option value="">Selecciona primero un área</option></select>
+      </div>
+    </section>
+
+    <!-- Listado de Fechas y Eventos del Área -->
+    <section id="history-panel" class="history-panel">
+      <div class="history-header">
+        <h3>📅 Fechas y Eventos Registrados (Área)</h3>
+        <button type="button" id="btn-nueva-hoy" class="btn-today">➕ Sesión de Hoy</button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+
+    <!-- Indicador de la fecha que se está visualizando/editando -->
+    <div id="active-date-banner" class="active-date-banner">
+      <span id="active-date-text">📆 Fecha de registro: Hoy</span>
+    </div>
+
+    <!-- Marcador -->
+    <div class="scoreboard">
+      <div class="score-card present">
+        <span>✅ Asistieron</span>
+        <strong id="count-present">0</strong>
+      </div>
+      <div class="score-card absent">
+        <span>❌ Faltas</span>
+        <strong id="count-absent">0</strong>
+      </div>
+    </div>
+
+    <!-- Buscador y QR -->
+    <div class="toolbar">
+      <input type="text" id="search-member" class="search-input" placeholder="🔍 Filtrar deportista...">
+      <button type="button" id="btn-toggle-qr" class="btn-qr">📷 QR</button>
+    </div>
+
+    <div id="qr-container">
+      <div id="reader"></div>
+      <p id="qr-feedback" style="text-align:center; font-size:0.85rem; margin-top:6px; color:#1565c0;"></p>
+    </div>
+
+    <!-- Tabla con Casillas de Verificación -->
+    <div class="table-wrapper">
+      <table class="roster-table">
+        <thead>
+          <tr>
+            <th>Deportista</th>
+            <th class="col-check">
+              Asistió <input type="checkbox" id="check-all" class="check-all" title="Marcar/Desmarcar todos">
+            </th>
+          </tr>
+        </thead>
+        <tbody id="roster-body">
+          <tr>
+            <td colspan="2" style="text-align: center; padding: 25px; color: #777;">
+              Selecciona Área y Deporte, o elige un evento del historial.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="status-msg"></div>
+
+    <button id="btn-guardar" class="btn-save" disabled>💾 Guardar Asistencia</button>
+
+    <!-- Reportes -->
+    <section class="report-section">
+      <h3>Exportar Datos</h3>
+      <div class="form-group">
+        <label for="fecha-reporte">Fecha (vacío para descargar histórico completo):</label>
+        <input type="date" id="fecha-reporte">
+      </div>
+      <div class="btn-group">
+        <button id="btn-descargar-dia" class="btn-secondary">📥 CSV Día/Deporte</button>
+        <button id="btn-descargar-todo" class="btn-secondary">📊 CSV Completo</button>
+        <button id="btn-email" class="btn-secondary">📧 Correo</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbyIgeBR-TYIgYZDK6QY5pMt84d0W5CZY4WrViCXnYkFzsb8ikWdzLghq1fJFUs9EsUBTg/exec'; // <-- Pega aquí tu URL /exec
+
+    const hoyISO = new Date().toISOString().split('T')[0];
+    let fechaActiva = hoyISO; // Controla si estamos en HOY o editando una fecha pasada
+    let catalogos = { deportes: [], tiposActividad: [] };
+    let integrantesActuales = [];
+    let configBloqueada = false;
+    let scanner = null;
+    let qrActivo = false;
+
+    const selArea = document.getElementById('sel-area');
+    const selDeporte = document.getElementById('sel-deporte');
+    const selTipo = document.getElementById('sel-tipo');
+    const lugarDisplay = document.getElementById('lugar-display');
+    const configPanel = document.getElementById('config-panel');
+    const btnLock = document.getElementById('btn-lock');
+
+    const historyPanel = document.getElementById('history-panel');
+    const historyList = document.getElementById('history-list');
+    const btnNuevaHoy = document.getElementById('btn-nueva-hoy');
+    const activeDateText = document.getElementById('active-date-text');
+
+    const countPresentEl = document.getElementById('count-present');
+    const countAbsentEl = document.getElementById('count-absent');
+    const rosterBody = document.getElementById('roster-body');
+    const checkAllBox = document.getElementById('check-all');
+    const searchInput = document.getElementById('search-member');
+    const btnGuardar = document.getElementById('btn-guardar');
+    const statusMsg = document.getElementById('status-msg');
+    const inputFecha = document.getElementById('fecha-reporte');
+
+    inputFecha.value = hoyISO;
+    actualizarBannerFecha();
+
+    fetch(`${scriptURL}?accion=obtenerConfig`)
+      .then(r => r.json())
+      .then(data => {
+        catalogos = data;
+        const areas = new Set([
+          ...catalogos.deportes.map(d => d.area),
+          ...catalogos.tiposActividad.map(t => t.area)
+        ]);
+        selArea.innerHTML = '<option value="">-- Selecciona Área --</option>';
+        areas.forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = a;
+          opt.textContent = a;
+          selArea.appendChild(opt);
+        });
+      });
+
+    selArea.addEventListener('change', () => {
+      const area = selArea.value;
+      fechaActiva = hoyISO;
+      actualizarBannerFecha();
+
+      selDeporte.innerHTML = '';
+      selTipo.innerHTML = '';
+      lugarDisplay.style.display = 'none';
+      integrantesActuales = [];
+      renderizarTabla();
+
+      if (!area) {
+        selDeporte.disabled = true;
+        selTipo.disabled = true;
+        historyPanel.style.display = 'none';
+        return;
+      }
+
+      poblarSelectsDeArea(area);
+      cargarHistorialArea(area);
+    });
+
+    function poblarSelectsDeArea(area) {
+      selDeporte.innerHTML = '<option value="">-- Selecciona Deporte --</option>';
+      catalogos.deportes.filter(d => d.area === area).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.deporte;
+        opt.dataset.lugar = item.lugar;
+        opt.textContent = item.deporte;
+        selDeporte.appendChild(opt);
+      });
+      selDeporte.disabled = false;
+
+      selTipo.innerHTML = '<option value="">-- Selecciona Actividad --</option>';
+      catalogos.tiposActividad.filter(t => t.area === area).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.tipo;
+        opt.textContent = item.tipo;
+        selTipo.appendChild(opt);
+      });
+      selTipo.disabled = false;
+    }
+
+    // Cargar listado de fechas y eventos registrados para esa Área
+    function cargarHistorialArea(area) {
+      historyPanel.style.display = 'block';
+      historyList.innerHTML = '<div style="font-size:0.8rem; color:#666; padding:6px;">Cargando sesiones del área... ⏳</div>';
+
+      fetch(`${scriptURL}?accion=obtenerHistorialArea&area=${encodeURIComponent(area)}`)
+        .then(r => r.json())
+        .then(data => {
+          const sesiones = data.sesiones || [];
+          historyList.innerHTML = '';
+
+          if (sesiones.length === 0) {
+            historyList.innerHTML = '<div style="font-size:0.8rem; color:#666; padding:6px;">Aún no hay sesiones guardadas para esta área.</div>';
+            return;
+          }
+
+          sesiones.forEach(s => {
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            if (s.fecha === fechaActiva && s.deporte === selDeporte.value && s.tipoActividad === selTipo.value) {
+              item.classList.add('active-session');
+            }
+
+            item.innerHTML = `
+              <div class="history-item-info">
+                <strong>${s.fecha} — ${s.deporte}</strong>
+                <span>${s.tipoActividad}${s.lugar ? ' • ' + s.lugar : ''}</span>
+              </div>
+              <div class="history-badge">✅ ${s.asistencias}/${s.total}</div>
+            `;
+
+            // Al hacer clic en un evento pasado, carga ese deporte, actividad y fecha para editar
+            item.addEventListener('click', () => {
+              if (configBloqueada) {
+                btnLock.click(); // Desbloquea temporalmente para cambiar selección
+              }
+              fechaActiva = s.fecha;
+              selDeporte.value = s.deporte;
+              selDeporte.dispatchEvent(new Event('change'));
+              selTipo.value = s.tipoActividad;
+              actualizarBannerFecha();
+              cargarListaIntegrantes();
+
+              // Resaltar tarjeta activa
+              document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active-session'));
+              item.classList.add('active-session');
+            });
+
+            historyList.appendChild(item);
+          });
+        });
+    }
+
+    // Botón para volver a registrar el día de HOY
+    btnNuevaHoy.addEventListener('click', () => {
+      fechaActiva = hoyISO;
+      actualizarBannerFecha();
+      document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active-session'));
+      if (selDeporte.value) {
+        cargarListaIntegrantes();
+      }
+    });
+
+    function actualizarBannerFecha() {
+      if (fechaActiva === hoyISO) {
+        activeDateText.textContent = `📆 Registrando sesión de HOY (${hoyISO})`;
+        btnGuardar.textContent = "💾 Guardar Asistencia de Hoy";
+      } else {
+        activeDateText.textContent = `✏️ Editando sesión pasada: ${fechaActiva}`;
+        btnGuardar.textContent = `💾 Actualizar Sesión (${fechaActiva})`;
+      }
+    }
+
+    selDeporte.addEventListener('change', () => {
+      const opt = selDeporte.options[selDeporte.selectedIndex];
+      const lugar = opt ? opt.dataset.lugar : "";
+      if (lugar) {
+        lugarDisplay.textContent = `📍 Lugar: ${lugar}`;
+        lugarDisplay.style.display = 'inline-block';
+      } else {
+        lugarDisplay.style.display = 'none';
+      }
+      cargarListaIntegrantes();
+    });
+
+    selTipo.addEventListener('change', () => {
+      if (selDeporte.value) cargarListaIntegrantes();
+    });
+
+    function cargarListaIntegrantes() {
+      const deporte = selDeporte.value;
+      const tipo = selTipo.value;
+      if (!deporte) return;
+
+      rosterBody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:20px;">Cargando deportistas... ⏳</td></tr>';
+      statusMsg.textContent = "";
+
+      const url = `${scriptURL}?accion=obtenerIntegrantes&deporte=${encodeURIComponent(deporte)}&tipoActividad=${encodeURIComponent(tipo)}&fecha=${encodeURIComponent(fechaActiva)}`;
+
+      fetch(url)
+        .then(r => r.json())
+        .then(data => {
+          if (data.error) {
+            rosterBody.innerHTML = `<tr><td colspan="2" style="text-align:center; padding:20px; color:red;">${data.error}</td></tr>`;
+            return;
+          }
+          integrantesActuales = data.integrantes || [];
+          renderizarTabla();
+          btnGuardar.disabled = integrantesActuales.length === 0;
+
+          if (data.yaRegistrado) {
+            statusMsg.innerHTML = `<span style="color:#1565c0;">ℹ️ Mostrando asistencia registrada el <strong>${data.fechaCargada}</strong>. Marca o desmarca y guarda para actualizar.</span>`;
+          }
+        });
+    }
+
+    function renderizarTabla() {
+      const filtro = searchInput.value.trim().toLowerCase();
+      rosterBody.innerHTML = '';
+
+      if (integrantesActuales.length === 0) {
+        rosterBody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:25px; color:#777;">Sin deportistas para mostrar.</td></tr>';
+        checkAllBox.checked = false;
+        actualizarMarcador();
+        return;
+      }
+
+      integrantesActuales.forEach((persona, index) => {
+        if (filtro && !persona.nombre.toLowerCase().includes(filtro) && !persona.idQR.toLowerCase().includes(filtro)) {
+          return;
+        }
+
+        const tr = document.createElement('tr');
+        if (persona.asistio) tr.classList.add('checked-row');
+
+        tr.innerHTML = `
+          <td>
+            <span class="member-name">${persona.nombre}</span>
+            <span class="member-id">ID: ${persona.idQR}</span>
+          </td>
+          <td class="col-check">
+            <input type="checkbox" class="att-checkbox" ${persona.asistio ? 'checked' : ''}>
+          </td>
+        `;
+
+        const checkbox = tr.querySelector('.att-checkbox');
+
+        tr.addEventListener('click', (e) => {
+          if (e.target !== checkbox) {
+            checkbox.checked = !checkbox.checked;
+          }
+          integrantesActuales[index].asistio = checkbox.checked;
+          tr.classList.toggle('checked-row', checkbox.checked);
+          actualizarMarcador();
+        });
+
+        rosterBody.appendChild(tr);
+      });
+
+      actualizarMarcador();
+    }
+
+    function actualizarMarcador() {
+      const presentes = integrantesActuales.filter(p => p.asistio).length;
+      const ausentes = integrantesActuales.length - presentes;
+      countPresentEl.textContent = presentes;
+      countAbsentEl.textContent = ausentes;
+      checkAllBox.checked = integrantesActuales.length > 0 && presentes === integrantesActuales.length;
+    }
+
+    checkAllBox.addEventListener('change', () => {
+      const marcar = checkAllBox.checked;
+      integrantesActuales.forEach(p => p.asistio = marcar);
+      renderizarTabla();
+    });
+
+    searchInput.addEventListener('input', renderizarTabla);
+
+    btnLock.addEventListener('click', () => {
+      if (!configBloqueada) {
+        if (!selArea.value || !selDeporte.value || !selTipo.value) {
+          return alert("Selecciona Área, Deporte y Actividad primero.");
+        }
+        configBloqueada = true;
+        selArea.disabled = true;
+        selDeporte.disabled = true;
+        selTipo.disabled = true;
+        configPanel.classList.add('locked');
+        btnLock.textContent = "🔒 Fijado (Cambiar)";
+      } else {
+        configBloqueada = false;
+        selArea.disabled = false;
+        selDeporte.disabled = false;
+        selTipo.disabled = false;
+        configPanel.classList.remove('locked');
+        btnLock.textContent = "🔓 Fijar Datos";
+      }
+    });
+
+    document.getElementById('btn-toggle-qr').addEventListener('click', () => {
+      const container = document.getElementById('qr-container');
+      if (!qrActivo) {
+        container.style.display = 'block';
+        scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 220, height: 220 } }, false);
+        scanner.render((decodedText) => {
+          const idBuscado = decodedText.trim().toLowerCase();
+          const idx = integrantesActuales.findIndex(p => p.idQR.toLowerCase() === idBuscado);
+          const feedback = document.getElementById('qr-feedback');
+
+          if (idx !== -1) {
+            integrantesActuales[idx].asistio = true;
+            renderizarTabla();
+            feedback.innerHTML = `✅ Marcado: <strong>${integrantesActuales[idx].nombre}</strong>`;
+          } else {
+            feedback.innerHTML = `<span style="color:red;">⚠️ ID "${decodedText}" no pertenece a este deporte.</span>`;
+          }
+        }, () => {});
+        qrActivo = true;
+      } else {
+        if (scanner) scanner.clear();
+        container.style.display = 'none';
+        qrActivo = false;
+      }
+    });
+
+    btnGuardar.addEventListener('click', () => {
+      if (!selTipo.value) {
+        return alert("⚠️ Selecciona la Actividad (ej. Partido, Presentación) antes de guardar.");
+      }
+
+      const optDep = selDeporte.options[selDeporte.selectedIndex];
+      const payload = {
+        fecha: fechaActiva,
+        area: selArea.value,
+        deporte: selDeporte.value,
+        lugar: optDep ? (optDep.dataset.lugar || "") : "",
+        tipoActividad: selTipo.value,
+        lista: integrantesActuales
+      };
+
+      btnGuardar.disabled = true;
+      btnGuardar.textContent = "Guardando... ⏳";
+
+      fetch(scriptURL, {
+        method: 'POST',
+        mode: 'cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.ok) {
+          statusMsg.innerHTML = `
+            <div style="background:#e8f5e9; color:#2e7d32; padding:10px; border-radius:8px; border:1px solid #81c784;">
+              ✅ Sesión (${res.fechaGuardada}) guardada: <strong>${res.asistencias} Asistieron</strong> | <strong>${res.inasistencias} Faltas</strong>
+            </div>
+          `;
+          // Actualizar el historial del área para reflejar el nuevo conteo o la nueva fecha
+          cargarHistorialArea(selArea.value);
+        } else {
+          statusMsg.innerHTML = `<span style="color:red;">❌ Error al guardar.</span>`;
+        }
+        btnGuardar.disabled = false;
+        actualizarBannerFecha();
+      })
+      .catch(() => {
+        statusMsg.innerHTML = `<span style="color:red;">❌ Error de conexión.</span>`;
+        btnGuardar.disabled = false;
+        actualizarBannerFecha();
+      });
+    });
+
+    document.getElementById('btn-descargar-dia').addEventListener('click', () => {
+      const f = inputFecha.value;
+      window.open(`${scriptURL}?accion=descargar&fecha=${f}&deporte=${encodeURIComponent(selDeporte.value || "")}`, '_blank');
+    });
+
+    document.getElementById('btn-descargar-todo').addEventListener('click', () => {
+      window.open(`${scriptURL}?accion=descargar`, '_blank');
+    });
+
+    document.getElementById('btn-email').addEventListener('click', () => {
+      const f = inputFecha.value;
+      if (!f) return alert("Selecciona una fecha");
+      const btn = document.getElementById('btn-email');
+      btn.disabled = true;
+      btn.textContent = "Enviando... 📧";
+
+      fetch(`${scriptURL}?accion=enviarEmail&fecha=${f}&deporte=${encodeURIComponent(selDeporte.value || "")}`)
+        .then(r => r.text())
+        .then(res => {
+          alert(res === "EMAIL_ENVIADO" ? "✅ Correo enviado" : "❌ " + res);
+          btn.disabled = false;
+          btn.textContent = "📧 Correo";
+        });
+    });
+  </script>
+</body>
+</html>

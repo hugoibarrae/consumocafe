@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pase de Lista por Actividad | FFYL UANL</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --primary-color: #003366;
+      --secondary-color: #EBAA00;
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-color: #333333;
+      --green: #2e7d32;
+      --red: #c62828;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 15px;
+    }
+
+    header {
+      width: 100%;
+      max-width: 550px;
+      background-color: var(--primary-color);
+      color: white;
+      padding: 18px;
+      border-radius: 12px 12px 0 0;
+      text-align: center;
+      border-bottom: 4px solid var(--secondary-color);
+    }
+
+    header h1 { font-size: 1.35rem; text-transform: uppercase; }
+    header p { font-size: 0.85rem; opacity: 0.9; margin-top: 3px; }
+
+    main {
+      width: 100%;
+      max-width: 550px;
+      background: var(--card-bg);
+      padding: 18px;
+      border-radius: 0 0 12px 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .config-panel {
+      background: #f0f4f8;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 15px;
+    }
+
+    .config-panel.locked {
+      background: #e8f5e9;
+      border-color: #81c784;
+    }
+
+    .config-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .config-header h2 { font-size: 0.95rem; color: var(--primary-color); }
+
+    .btn-lock {
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .config-panel.locked .btn-lock { background: var(--green); }
+
+    .form-group { margin-bottom: 10px; }
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #444;
+    }
+
+    .form-group select,
+    .form-group input[type="date"],
+    .search-input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: white;
+    }
+
+    .form-group select:disabled {
+      background: #e9ecef;
+      font-weight: 600;
+      color: #495057;
+    }
+
+    .lugar-badge {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      background: #fff8e1;
+      color: #8d6e00;
+      border: 1px solid #ffe082;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* Marcador Asistencias / Inasistencias */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .score-card {
+      padding: 10px;
+      border-radius: 8px;
+      text-align: center;
+      border: 1px solid #ddd;
+    }
+
+    .score-card.present {
+      background: #e8f5e9;
+      border-color: #a5d6a7;
+      color: var(--green);
+    }
+
+    .score-card.absent {
+      background: #ffebee;
+      border-color: #ef9a9a;
+      color: var(--red);
+    }
+
+    .score-card span { font-size: 0.8rem; font-weight: 600; display: block; }
+    .score-card strong { font-size: 1.5rem; display: block; margin-top: 2px; }
+
+    /* Barra de búsqueda y QR */
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .toolbar .search-input { flex: 1; }
+
+    .btn-qr {
+      padding: 0 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #f8f9fa;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    #qr-container {
+      display: none;
+      margin-bottom: 12px;
+      border: 2px dashed #90caf9;
+      border-radius: 8px;
+      padding: 8px;
+      background: #f8fbff;
+    }
+
+    #reader { width: 100%; border-radius: 6px; overflow: hidden; }
+
+    /* Tabla de Pase de Lista con Checkboxes */
+    .table-wrapper {
+      max-height: 380px;
+      overflow-y: auto;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    table.roster-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    table.roster-table thead {
+      background-color: var(--primary-color);
+      color: white;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    table.roster-table th {
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    table.roster-table th.col-check,
+    table.roster-table td.col-check {
+      text-align: center;
+      width: 95px;
+    }
+
+    table.roster-table tbody tr {
+      border-bottom: 1px solid #e5e7eb;
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+
+    table.roster-table tbody tr:hover {
+      background-color: #f3f4f6;
+    }
+
+    table.roster-table tbody tr.checked-row {
+      background-color: #e8f5e9;
+    }
+
+    table.roster-table td {
+      padding: 11px 12px;
+      font-size: 0.92rem;
+    }
+
+    .member-name {
+      font-weight: 600;
+      color: #1f2937;
+      display: block;
+    }
+
+    .member-id {
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+
+    /* Estilo grande y táctil para los checkboxes */
+    input[type="checkbox"].att-checkbox {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--green);
+      cursor: pointer;
+      vertical-align: middle;
+    }
+
+    input[type="checkbox"].check-all {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--secondary-color);
+      cursor: pointer;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
+
+    .btn-save {
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      background-color: var(--primary-color);
+      color: white;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+
+    .btn-save:disabled {
+      background-color: #ccc;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    #status-msg {
+      margin-bottom: 14px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .report-section {
+      border-top: 1px solid #eee;
+      padding-top: 14px;
+    }
+
+    .report-section h3 {
+      font-size: 0.95rem;
+      color: var(--primary-color);
+      margin-bottom: 10px;
+    }
+
+    .btn-group { display: flex; gap: 10px; }
+    .btn-secondary {
+      flex: 1;
+      padding: 10px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      border: 1px solid #ccc;
+      background: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>FFYL UANL</h1>
+    <p>Control de Asistencia por Actividad</p>
+  </header>
+
+  <main>
+    <!-- Configuración -->
+    <section id="config-panel" class="config-panel">
+      <div class="config-header">
+        <h2>⚙️ Configuración</h2>
+        <button id="btn-lock" class="btn-lock" type="button">🔓 Fijar Datos</button>
+      </div>
+
+      <div class="form-group">
+        <label for="sel-area">Área:</label>
+        <select id="sel-area"><option value="">Cargando áreas...</option></select>
+      </div>
+
+      <div class="form-group">
+        <label for="sel-actividad">Actividad (ej. Fútbol):</label>
+        <select id="sel-actividad" disabled><option value="">Selecciona primero un área</option></select>
+        <div id="lugar-display" class="lugar-badge" style="display: none;">📍 Lugar: —</div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="sel-situacion">Situación:</label>
+        <select id="sel-situacion" disabled><option value="">Selecciona primero un área</option></select>
+      </div>
+    </section>
+
+    <!-- Marcador en vivo -->
+    <div class="scoreboard">
+      <div class="score-card present">
+        <span>✅ Asistencias</span>
+        <strong id="count-present">0</strong>
+      </div>
+      <div class="score-card absent">
+        <span>❌ Inasistencias</span>
+        <strong id="count-absent">0</strong>
+      </div>
+    </div>
+
+    <!-- Buscador y QR -->
+    <div class="toolbar">
+      <input type="text" id="search-member" class="search-input" placeholder="🔍 Filtrar deportista...">
+      <button type="button" id="btn-toggle-qr" class="btn-qr">📷 QR</button>
+    </div>
+
+    <div id="qr-container">
+      <div id="reader"></div>
+      <p id="qr-feedback" style="text-align:center; font-size:0.85rem; margin-top:6px; color:#1565c0;"></p>
+    </div>
+
+    <!-- Tabla con Casillas de Verificación -->
+    <div class="table-wrapper">
+      <table class="roster-table">
+        <thead>
+          <tr>
+            <th>Deportista</th>
+            <th class="col-check">
+              Asistió <input type="checkbox" id="check-all" class="check-all" title="Marcar/Desmarcar todos">
+            </th>
+          </tr>
+        </thead>
+        <tbody id="roster-body">
+          <tr>
+            <td colspan="2" style="text-align: center; padding: 25px; color: #777;">
+              Selecciona un Área y una Actividad para ver los deportistas inscritos.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="status-msg"></div>
+
+    <button id="btn-guardar" class="btn-save" disabled>💾 Guardar Asistencia</button>
+
+    <!-- Reportes -->
+    <section class="report-section">
+      <h3>Reportes del Día</h3>
+      <div class="form-group">
+        <label for="fecha-reporte">Fecha:</label>
+        <input type="date" id="fecha-reporte">
+      </div>
+      <div class="btn-group">
+        <button id="btn-descargar" class="btn-secondary">📥 Descargar CSV</button>
+        <button id="btn-email" class="btn-secondary">📧 Enviar Correo</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const scriptURL = 'https://script.google.com/macros/s/AKfycby6rf2Qdu_a6IzOE0PVVyVLclVa3IwjfVWVycykal4gVjolpN3gwEwW0G_mILNrx9k82Q/exec'; // <-- Pega aquí tu URL de implementación
+
+    let catalogos = { actividades: [], situaciones: [] };
+    let integrantesActuales = []; // [{ idQR, nombre, asistio }]
+    let configBloqueada = false;
+    let scanner = null;
+    let qrActivo = false;
+
+    const selArea = document.getElementById('sel-area');
+    const selActividad = document.getElementById('sel-actividad');
+    const selSituacion = document.getElementById('sel-situacion');
+    const lugarDisplay = document.getElementById('lugar-display');
+    const configPanel = document.getElementById('config-panel');
+    const btnLock = document.getElementById('btn-lock');
+
+    const countPresentEl = document.getElementById('count-present');
+    const countAbsentEl = document.getElementById('count-absent');
+    const rosterBody = document.getElementById('roster-body');
+    const checkAllBox = document.getElementById('check-all');
+    const searchInput = document.getElementById('search-member');
+    const btnGuardar = document.getElementById('btn-guardar');
+    const statusMsg = document.getElementById('status-msg');
+    const inputFecha = document.getElementById('fecha-reporte');
+
+    inputFecha.value = new Date().toISOString().split('T')[0];
+
+    // 1. Cargar catálogos
+    fetch(`${scriptURL}?accion=obtenerConfig`)
+      .then(r => r.json())
+      .then(data => {
+        catalogos = data;
+        const areas = new Set([
+          ...catalogos.actividades.map(a => a.area),
+          ...catalogos.situaciones.map(s => s.area)
+        ]);
+        selArea.innerHTML = '<option value="">-- Selecciona Área --</option>';
+        areas.forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = a;
+          opt.textContent = a;
+          selArea.appendChild(opt);
+        });
+      });
+
+    selArea.addEventListener('change', () => {
+      const area = selArea.value;
+      selActividad.innerHTML = '';
+      selSituacion.innerHTML = '';
+      lugarDisplay.style.display = 'none';
+      integrantesActuales = [];
+      renderizarTabla();
+
+      if (!area) {
+        selActividad.disabled = true;
+        selSituacion.disabled = true;
+        return;
+      }
+
+      selActividad.innerHTML = '<option value="">-- Selecciona Actividad --</option>';
+      catalogos.actividades.filter(a => a.area === area).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.actividad;
+        opt.dataset.lugar = item.lugar;
+        opt.textContent = item.actividad;
+        selActividad.appendChild(opt);
+      });
+      selActividad.disabled = false;
+
+      selSituacion.innerHTML = '<option value="">-- Selecciona Situación --</option>';
+      catalogos.situaciones.filter(s => s.area === area).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.situacion;
+        opt.textContent = item.situacion;
+        selSituacion.appendChild(opt);
+      });
+      selSituacion.disabled = false;
+    });
+
+    // Al seleccionar la Actividad, carga inmediatamente los deportistas inscritos
+    selActividad.addEventListener('change', () => {
+      const opt = selActividad.options[selActividad.selectedIndex];
+      const lugar = opt ? opt.dataset.lugar : "";
+      if (lugar) {
+        lugarDisplay.textContent = `📍 Lugar: ${lugar}`;
+        lugarDisplay.style.display = 'inline-block';
+      } else {
+        lugarDisplay.style.display = 'none';
+      }
+      cargarListaIntegrantes();
+    });
+
+    // Si cambia la situación después, recarga por si ya había registro en esa situación hoy
+    selSituacion.addEventListener('change', () => {
+      if (selActividad.value) cargarListaIntegrantes();
+    });
+
+    function cargarListaIntegrantes() {
+      const actividad = selActividad.value;
+      const situacion = selSituacion.value;
+      if (!actividad) return;
+
+      rosterBody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:20px;">Cargando deportistas... ⏳</td></tr>';
+      statusMsg.textContent = "";
+
+      fetch(`${scriptURL}?accion=obtenerIntegrantes&actividad=${encodeURIComponent(actividad)}&situacion=${encodeURIComponent(situacion)}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.error) {
+            rosterBody.innerHTML = `<tr><td colspan="2" style="text-align:center; padding:20px; color:red;">${data.error}</td></tr>`;
+            return;
+          }
+          integrantesActuales = data.integrantes || [];
+          renderizarTabla();
+          btnGuardar.disabled = integrantesActuales.length === 0;
+
+          if (data.yaRegistradoHoy) {
+            statusMsg.innerHTML = '<span style="color:#1565c0;">ℹ️ Se cargaron las asistencias registradas hoy. Puedes modificarlas y guardar.</span>';
+          }
+        });
+    }
+
+    function renderizarTabla() {
+      const filtro = searchInput.value.trim().toLowerCase();
+      rosterBody.innerHTML = '';
+
+      if (integrantesActuales.length === 0) {
+        rosterBody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:25px; color:#777;">Sin deportistas para mostrar.</td></tr>';
+        checkAllBox.checked = false;
+        actualizarMarcador();
+        return;
+      }
+
+      integrantesActuales.forEach((persona, index) => {
+        if (filtro && !persona.nombre.toLowerCase().includes(filtro) && !persona.idQR.toLowerCase().includes(filtro)) {
+          return;
+        }
+
+        const tr = document.createElement('tr');
+        if (persona.asistio) tr.classList.add('checked-row');
+
+        tr.innerHTML = `
+          <td>
+            <span class="member-name">${persona.nombre}</span>
+            <span class="member-id">ID: ${persona.idQR}</span>
+          </td>
+          <td class="col-check">
+            <input type="checkbox" class="att-checkbox" ${persona.asistio ? 'checked' : ''}>
+          </td>
+        `;
+
+        const checkbox = tr.querySelector('.att-checkbox');
+
+        // Permitir marcar haciendo clic en cualquier parte de la fila o directo en el checkbox
+        tr.addEventListener('click', (e) => {
+          if (e.target !== checkbox) {
+            checkbox.checked = !checkbox.checked;
+          }
+          integrantesActuales[index].asistio = checkbox.checked;
+          tr.classList.toggle('checked-row', checkbox.checked);
+          actualizarMarcador();
+        });
+
+        rosterBody.appendChild(tr);
+      });
+
+      actualizarMarcador();
+    }
+
+    function actualizarMarcador() {
+      const presentes = integrantesActuales.filter(p => p.asistio).length;
+      const ausentes = integrantesActuales.length - presentes;
+      countPresentEl.textContent = presentes;
+      countAbsentEl.textContent = ausentes;
+      checkAllBox.checked = integrantesActuales.length > 0 && presentes === integrantesActuales.length;
+    }
+
+    // Marcar / Desmarcar todos desde el encabezado
+    checkAllBox.addEventListener('change', () => {
+      const marcar = checkAllBox.checked;
+      integrantesActuales.forEach(p => p.asistio = marcar);
+      renderizarTabla();
+    });
+
+    searchInput.addEventListener('input', renderizarTabla);
+
+    // Candado
+    btnLock.addEventListener('click', () => {
+      if (!configBloqueada) {
+        if (!selArea.value || !selActividad.value || !selSituacion.value) {
+          return alert("Selecciona Área, Actividad y Situación primero.");
+        }
+        configBloqueada = true;
+        selArea.disabled = true;
+        selActividad.disabled = true;
+        selSituacion.disabled = true;
+        configPanel.classList.add('locked');
+        btnLock.textContent = "🔒 Fijado (Cambiar)";
+      } else {
+        configBloqueada = false;
+        selArea.disabled = false;
+        selActividad.disabled = false;
+        selSituacion.disabled = false;
+        configPanel.classList.remove('locked');
+        btnLock.textContent = "🔓 Fijar Datos";
+      }
+    });
+
+    // Lector QR opcional
+    document.getElementById('btn-toggle-qr').addEventListener('click', () => {
+      const container = document.getElementById('qr-container');
+      if (!qrActivo) {
+        container.style.display = 'block';
+        scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 220, height: 220 } }, false);
+        scanner.render((decodedText) => {
+          const idBuscado = decodedText.trim().toLowerCase();
+          const idx = integrantesActuales.findIndex(p => p.idQR.toLowerCase() === idBuscado);
+          const feedback = document.getElementById('qr-feedback');
+
+          if (idx !== -1) {
+            integrantesActuales[idx].asistio = true;
+            renderizarTabla();
+            feedback.innerHTML = `✅ Casilla marcada: <strong>${integrantesActuales[idx].nombre}</strong>`;
+          } else {
+            feedback.innerHTML = `<span style="color:red;">⚠️ ID "${decodedText}" no está inscrito en esta actividad.</span>`;
+          }
+        }, () => {});
+        qrActivo = true;
+      } else {
+        if (scanner) scanner.clear();
+        container.style.display = 'none';
+        qrActivo = false;
+      }
+    });
+
+    // Guardar lista en Sheets
+    btnGuardar.addEventListener('click', () => {
+      if (!selSituacion.value) {
+        return alert("⚠️ Selecciona la Situación (ej. Entrenamiento o Partido) antes de guardar.");
+      }
+
+      const optAct = selActividad.options[selActividad.selectedIndex];
+      const payload = {
+        area: selArea.value,
+        actividad: selActividad.value,
+        lugar: optAct ? (optAct.dataset.lugar || "") : "",
+        situacion: selSituacion.value,
+        lista: integrantesActuales.map(p => ({
+          idQR: p.idQR,
+          nombre: p.nombre,
+          estatus: p.asistio ? "Asistencia" : "Inasistencia"
+        }))
+      };
+
+      btnGuardar.disabled = true;
+      btnGuardar.textContent = "Guardando... ⏳";
+
+      fetch(scriptURL, {
+        method: 'POST',
+        mode: 'cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.ok) {
+          statusMsg.innerHTML = `
+            <div style="background:#e8f5e9; color:#2e7d32; padding:10px; border-radius:8px; border:1px solid #81c784;">
+              ✅ Guardado: <strong>${res.asistencias} Asistencias</strong> | <strong>${res.inasistencias} Inasistencias</strong>
+            </div>
+          `;
+        } else {
+          statusMsg.innerHTML = `<span style="color:red;">❌ Error al guardar.</span>`;
+        }
+        btnGuardar.disabled = false;
+        btnGuardar.textContent = "💾 Guardar Asistencia";
+      })
+      .catch(() => {
+        statusMsg.innerHTML = `<span style="color:red;">❌ Error de conexión.</span>`;
+        btnGuardar.disabled = false;
+        btnGuardar.textContent = "💾 Guardar Asistencia";
+      });
+    });
+
+    // Reportes
+    document.getElementById('btn-descargar').addEventListener('click', () => {
+      const f = inputFecha.value;
+      if (!f) return alert("Selecciona una fecha");
+      window.open(`${scriptURL}?accion=descargar&fecha=${f}&actividad=${encodeURIComponent(selActividad.value || "")}`, '_blank');
+    });
+
+    document.getElementById('btn-email').addEventListener('click', () => {
+      const f = inputFecha.value;
+      if (!f) return alert("Selecciona una fecha");
+      const btn = document.getElementById('btn-email');
+      btn.disabled = true;
+      btn.textContent = "Enviando... 📧";
+
+      fetch(`${scriptURL}?accion=enviarEmail&fecha=${f}&actividad=${encodeURIComponent(selActividad.value || "")}`)
+        .then(r => r.text())
+        .then(res => {
+          alert(res === "EMAIL_ENVIADO" ? "✅ Correo enviado" : "❌ " + res);
+          btn.disabled = false;
+          btn.textContent = "📧 Enviar Correo";
+        });
+    });
+  </script>
+</body>
+</html>
